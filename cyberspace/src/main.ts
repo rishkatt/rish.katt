@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { aboutData } from './data/about'
 import { getProjectById } from './data/projects'
+import { getContactById } from './data/contacts'
 import testMap from './assets/maps/test-map.json'
 import testHubMap from './assets/maps/test-hub.json'
 import projectsHubMap from './assets/maps/projects-hub.json'
@@ -15,6 +16,7 @@ class GameScene extends Phaser.Scene {
   interactKey!: Phaser.Input.Keyboard.Key
   githubKey!: Phaser.Input.Keyboard.Key
   liveDemoKey!: Phaser.Input.Keyboard.Key
+  openContactKey!: Phaser.Input.Keyboard.Key
   interactionZones: {
     zone: Phaser.GameObjects.Zone
     action: string
@@ -23,6 +25,7 @@ class GameScene extends Phaser.Scene {
     targetMap: string
     targetSpawn: string
     projectId: string
+    contactId: string
   }[] = []
   player!: Phaser.GameObjects.Arc
   dialogueText!: Phaser.GameObjects.Text
@@ -34,6 +37,7 @@ class GameScene extends Phaser.Scene {
   interactionTargetMap = ''
   interactionTargetSpawn = 'entrance'
   interactionProjectId = ''
+  interactionContactId = ''
   currentMapKey = 'test-map'
   currentSpawn = 'entrance'
 
@@ -110,6 +114,10 @@ class GameScene extends Phaser.Scene {
         property => property.name === 'projectId'
       )
 
+      const contactIdProperty = object.properties?.find(
+        property => property.name === 'contactId'
+      )
+
       const interactionZone = this.add.zone(
         object.x + object.width / 2,
         object.y + object.height / 2,
@@ -126,7 +134,8 @@ class GameScene extends Phaser.Scene {
         url: urlProperty?.value ?? '',
         targetMap: targetMapProperty?.value ?? '',
         targetSpawn: targetSpawnProperty?.value ?? 'entrance',
-        projectId: projectIdProperty?.value ?? ''
+        projectId: projectIdProperty?.value ?? '',
+        contactId: contactIdProperty?.value ?? ''
       })
 
       const debugGraphics = this.add.graphics()
@@ -160,6 +169,9 @@ class GameScene extends Phaser.Scene {
     )
     this.liveDemoKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.L
+    )
+    this.openContactKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.O
     )
 
     this.add.text(100, 100, 'Hello, Phaser!')
@@ -196,6 +208,18 @@ class GameScene extends Phaser.Scene {
       console.log('Project not found.')
     }
 
+
+    const testContact = getContactById('github')
+
+    if (testContact) {
+      console.log('Contact found:', testContact.label)
+      console.log('Contact value:', testContact.value)
+      console.log('Contact type:', testContact.type)
+    } else {
+      console.log('Contact not found.')
+}
+
+
   }
 
   toggleDialogue(message: string) {
@@ -223,6 +247,7 @@ class GameScene extends Phaser.Scene {
       this.interactionTargetMap = interactable.targetMap
       this.interactionTargetSpawn = interactable.targetSpawn
       this.interactionProjectId = interactable.projectId
+      this.interactionContactId = interactable.contactId
       break
     }
   }
@@ -317,6 +342,22 @@ class GameScene extends Phaser.Scene {
       }
     }
 
+    if (this.interactionAction === 'contact') {
+      const contact = getContactById(this.interactionContactId)
+
+      if (contact) {
+        const contactMessage =
+          `${contact.label}\n` +
+          `${contact.value}\n\n` +
+          `[O] Open ${contact.label}\n` +
+          `[E] Close`
+
+        this.toggleDialogue(contactMessage)
+      } else {
+        this.toggleDialogue('Contact not found.')
+      }
+    }
+
   }
 
 
@@ -346,6 +387,24 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  // Open the currently selected contact
+  if (
+    this.canInteract &&
+    this.interactionAction === 'contact' &&
+    Phaser.Input.Keyboard.JustDown(this.openContactKey)
+  ) {
+    const contact = getContactById(this.interactionContactId)
+
+    if (contact) {
+      if (contact.type === 'link') {
+        window.open(contact.value, '_blank', 'noopener,noreferrer')
+      }
+
+      if (contact.type === 'email') {
+        window.location.href = `mailto:${contact.value}`
+      }
+    }
+  }
 
   // Automatically close dialogue when appropriate
   if (
@@ -355,7 +414,8 @@ class GameScene extends Phaser.Scene {
       (
         this.interactionAction !== 'message' &&
         this.interactionAction !== 'about' &&
-        this.interactionAction !== 'project'
+        this.interactionAction !== 'project' &&
+      this.interactionAction !== 'contact'
       )
     )
   ) {
