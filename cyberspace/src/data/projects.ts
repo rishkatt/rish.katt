@@ -25,7 +25,12 @@ export const projectsData: PortfolioProject[] = [
   {
     id: 'example-project',
     title: 'Example Project',
-    description: 'This is a second project used to test our portfolio system.',
+    description: 
+      'This interactive portfolio is a browser-based RPG experience built ' +
+      'using TypeScript, Phaser, Vite, and Tiled. Visitors can explore ' +
+      'different areas, discover projects, view professional contact ' +
+      'information, and learn about personal interests through ' +
+      'interactive objects and dialogue.',
     technologies: [
       'TypeScript',
       'HTML',

@@ -31,8 +31,11 @@ class GameScene extends Phaser.Scene {
   }[] = []
   player!: Phaser.GameObjects.Arc
   dialogueText!: Phaser.GameObjects.Text
+  dialogueBackground!: Phaser.GameObjects.Rectangle
   canInteract = false
   dialogueOpen = false
+  activeInteractionZone: Phaser.GameObjects.Zone | null = null
+  dialogueOwnerZone: Phaser.GameObjects.Zone | null = null
   interactionMessage = 'No message found.'
   interactionAction = 'message'
   interactionUrl = ''
@@ -185,47 +188,90 @@ class GameScene extends Phaser.Scene {
     this.add.text(100, 100, 'Hello, Phaser!')
     this.cameras.main.startFollow(this.player)
 
+
+    this.dialogueBackground = this.add.rectangle(
+      640,
+      610,
+      1200,
+      180,
+      0x111827
+    )
+
+    this.dialogueBackground.setScrollFactor(0)
+    this.dialogueBackground.setDepth(999)
+    this.dialogueBackground.setStrokeStyle(3, 0xffffff)
+    this.dialogueBackground.setVisible(false)
+
     this.dialogueText = this.add.text(
-      20,
-      560,
+      60,
+      540,
       '',
       {
-        fontSize: '24px',
+        fontSize: '20px',
         color: '#ffffff',
-        backgroundColor: '#000000',
-        padding: {
-          x: 10,
-          y: 10
-        }
+        wordWrap: {
+          width: 1120,
+          useAdvancedWrap: true
+        },
+        lineSpacing: 4
       }
     )
 
-    this.dialogueText.setWordWrapWidth(1200)
-    this.dialogueText.setDepth(1000)
     this.dialogueText.setScrollFactor(0)
+    this.dialogueText.setDepth(1000)
     this.dialogueText.setVisible(false)
 
   }
 
-  toggleDialogue(message: string) {
-    if (this.dialogueOpen) {
-      this.dialogueText.setVisible(false)
-      this.dialogueOpen = false
-    } else {
-      this.dialogueText.setText(message)
-      this.dialogueText.setVisible(true)
-      this.dialogueOpen = true
-    }
+  closeDialogue() {
+    this.dialogueText.setVisible(false)
+    this.dialogueBackground.setVisible(false)
+    this.dialogueOpen = false
+    this.dialogueOwnerZone = null
   }
 
 
+  fitDialogueText(message: string) {
+    const maxHeight = 140
+    const defaultFontSize = 20
+    const minimumFontSize = 14
+
+    this.dialogueText.setFontSize(defaultFontSize)
+    this.dialogueText.setText(message)
+
+    while (
+      this.dialogueText.height > maxHeight &&
+      Number(this.dialogueText.style.fontSize.replace('px', '')) > minimumFontSize
+    ) {
+      const currentFontSize = Number(
+        this.dialogueText.style.fontSize.replace('px', '')
+      )
+
+      this.dialogueText.setFontSize(currentFontSize - 1)
+    }
+  }
+
+  toggleDialogue(message: string) {
+    if (this.dialogueOpen) {
+      this.closeDialogue()
+    } else {
+      this.fitDialogueText(message)
+      this.dialogueText.setVisible(true)
+      this.dialogueBackground.setVisible(true)
+      this.dialogueOpen = true
+      this.dialogueOwnerZone = this.activeInteractionZone
+    }
+  }
+
   update() {
   this.canInteract = false
+  this.activeInteractionZone = null
 
   // Check whether the player is inside an interaction zone
   for (const interactable of this.interactionZones) {
     if (this.physics.overlap(this.player, interactable.zone)) {
       this.canInteract = true
+      this.activeInteractionZone = interactable.zone
       this.interactionMessage = interactable.message
       this.interactionAction = interactable.action
       this.interactionUrl = interactable.url
@@ -264,6 +310,7 @@ class GameScene extends Phaser.Scene {
     this.canInteract &&
     Phaser.Input.Keyboard.JustDown(this.interactKey)
   ) {
+
       if (this.interactionAction === 'message') {
         this.toggleDialogue(this.interactionMessage)
       }
@@ -289,14 +336,7 @@ class GameScene extends Phaser.Scene {
 
         // About portfolio data interaction
         if (this.interactionAction === 'about') {
-          if (this.dialogueOpen) {
-            this.dialogueText.setVisible(false)
-            this.dialogueOpen = false
-          } else {
-            this.dialogueText.setText(aboutData.description)
-            this.dialogueText.setVisible(true)
-            this.dialogueOpen = true
-          }
+          this.toggleDialogue(aboutData.description)
         }
 
         if (this.interactionAction === 'project') {
@@ -431,18 +471,12 @@ class GameScene extends Phaser.Scene {
     this.dialogueOpen &&
     (
       !this.canInteract ||
-      (
-        this.interactionAction !== 'message' &&
-        this.interactionAction !== 'about' &&
-        this.interactionAction !== 'project' &&
-      this.interactionAction !== 'contact' &&
-      this.interactionAction !== 'interest'
-      )
+      this.dialogueOwnerZone !== this.activeInteractionZone
     )
   ) {
-    this.dialogueText.setVisible(false)
-    this.dialogueOpen = false
+    this.closeDialogue()
   }
+
 }
 
 }

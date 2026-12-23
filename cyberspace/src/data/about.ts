@@ -1,6 +1,6 @@
 
 export const aboutData = {
-  name: 'Your Name',
+  name: 'Rishab Katteri',
   title: 'Software Developer',
   description: 'My portfolio data is working!',
   skills: [
