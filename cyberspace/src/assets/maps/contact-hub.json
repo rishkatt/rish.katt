@@ -96,12 +96,12 @@
                         {
                          "name":"action",
                          "type":"string",
-                         "value":"link"
+                         "value":"contact"
                         }, 
                         {
-                         "name":"url",
+                         "name":"contactId",
                          "type":"string",
-                         "value":"https:\/\/github.com\/rishkatt"
+                         "value":"github"
                         }],
                  "rotation":0,
                  "type":"",
@@ -119,12 +119,12 @@
                         {
                          "name":"action",
                          "type":"string",
-                         "value":"link"
+                         "value":"contact"
                         }, 
                         {
-                         "name":"url",
+                         "name":"contactId",
                          "type":"string",
-                         "value":"https:\/\/www.linkedin.com\/in\/rishabkatteri\/"
+                         "value":"linkedin"
                         }],
                  "rotation":0,
                  "type":"",
