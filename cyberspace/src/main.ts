@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { aboutData } from './data/about'
 import { getProjectById } from './data/projects'
 import { getContactById } from './data/contacts'
+import { getInterestById } from './data/interests'
 import testMap from './assets/maps/test-map.json'
 import testHubMap from './assets/maps/test-hub.json'
 import projectsHubMap from './assets/maps/projects-hub.json'
@@ -26,6 +27,7 @@ class GameScene extends Phaser.Scene {
     targetSpawn: string
     projectId: string
     contactId: string
+    interestId: string
   }[] = []
   player!: Phaser.GameObjects.Arc
   dialogueText!: Phaser.GameObjects.Text
@@ -38,6 +40,7 @@ class GameScene extends Phaser.Scene {
   interactionTargetSpawn = 'entrance'
   interactionProjectId = ''
   interactionContactId = ''
+  interactionInterestId = ''
   currentMapKey = 'test-map'
   currentSpawn = 'entrance'
 
@@ -118,6 +121,10 @@ class GameScene extends Phaser.Scene {
         property => property.name === 'contactId'
       )
 
+      const interestIdProperty = object.properties?.find(
+        property => property.name === 'interestId'
+      )
+
       const interactionZone = this.add.zone(
         object.x + object.width / 2,
         object.y + object.height / 2,
@@ -135,7 +142,8 @@ class GameScene extends Phaser.Scene {
         targetMap: targetMapProperty?.value ?? '',
         targetSpawn: targetSpawnProperty?.value ?? 'entrance',
         projectId: projectIdProperty?.value ?? '',
-        contactId: contactIdProperty?.value ?? ''
+        contactId: contactIdProperty?.value ?? '',
+        interestId: interestIdProperty?.value ?? ''
       })
 
       const debugGraphics = this.add.graphics()
@@ -197,29 +205,6 @@ class GameScene extends Phaser.Scene {
     this.dialogueText.setScrollFactor(0)
     this.dialogueText.setVisible(false)
 
-
-    const testProject = getProjectById('portfolio-game')
-
-    if (testProject) {
-      console.log('Project found:', testProject.title)
-      console.log('Description:', testProject.description)
-      console.log('Technologies:', testProject.technologies)
-    } else {
-      console.log('Project not found.')
-    }
-
-
-    const testContact = getContactById('github')
-
-    if (testContact) {
-      console.log('Contact found:', testContact.label)
-      console.log('Contact value:', testContact.value)
-      console.log('Contact type:', testContact.type)
-    } else {
-      console.log('Contact not found.')
-}
-
-
   }
 
   toggleDialogue(message: string) {
@@ -248,6 +233,7 @@ class GameScene extends Phaser.Scene {
       this.interactionTargetSpawn = interactable.targetSpawn
       this.interactionProjectId = interactable.projectId
       this.interactionContactId = interactable.contactId
+      this.interactionInterestId = interactable.interestId
       break
     }
   }
@@ -278,88 +264,108 @@ class GameScene extends Phaser.Scene {
     this.canInteract &&
     Phaser.Input.Keyboard.JustDown(this.interactKey)
   ) {
-
-
-  if (this.interactionAction === 'message') {
-    this.toggleDialogue(this.interactionMessage)
-  }
-
-    // External website interaction
-    if (
-      this.interactionAction === 'link' &&
-      this.interactionUrl
-    ) {
-      window.open(this.interactionUrl, '_blank')
-    }
-
-    // Hub transition interaction
-    if (
-      this.interactionAction === 'transition' &&
-      this.interactionTargetMap
-    ) {
-      this.scene.restart({
-        mapKey: this.interactionTargetMap,
-        spawn: this.interactionTargetSpawn
-      })
-    }
-
-    // About portfolio data interaction
-    if (this.interactionAction === 'about') {
-      if (this.dialogueOpen) {
-        this.dialogueText.setVisible(false)
-        this.dialogueOpen = false
-      } else {
-        this.dialogueText.setText(aboutData.description)
-        this.dialogueText.setVisible(true)
-        this.dialogueOpen = true
+      if (this.interactionAction === 'message') {
+        this.toggleDialogue(this.interactionMessage)
       }
-    }
 
-    if (this.interactionAction === 'project') {
-      const project = getProjectById(this.interactionProjectId)
+        // External website interaction
+        if (
+          this.interactionAction === 'link' &&
+          this.interactionUrl
+        ) {
+          window.open(this.interactionUrl, '_blank')
+        }
 
-      if (project) {
-        const technologies = project.technologies.join(', ')
+        // Hub transition interaction
+        if (
+          this.interactionAction === 'transition' &&
+          this.interactionTargetMap
+        ) {
+          this.scene.restart({
+            mapKey: this.interactionTargetMap,
+            spawn: this.interactionTargetSpawn
+          })
+        }
 
-        let projectMessage =
-          `${project.title}\n` +
-          `${project.description}\n` +
-          `Technologies: ${technologies}`
-
-          if (project.githubUrl) {
-            projectMessage += '\n[G] Open GitHub Repository'
+        // About portfolio data interaction
+        if (this.interactionAction === 'about') {
+          if (this.dialogueOpen) {
+            this.dialogueText.setVisible(false)
+            this.dialogueOpen = false
+          } else {
+            this.dialogueText.setText(aboutData.description)
+            this.dialogueText.setVisible(true)
+            this.dialogueOpen = true
           }
+        }
 
-          if (project.liveUrl) {
-            projectMessage += '\n[L] Open Live Demo'
+        if (this.interactionAction === 'project') {
+          const project = getProjectById(this.interactionProjectId)
+
+          if (project) {
+            const technologies = project.technologies.join(', ')
+
+            let projectMessage =
+              `${project.title}\n` +
+              `${project.description}\n` +
+              `Technologies: ${technologies}`
+
+              if (project.githubUrl) {
+                projectMessage += '\n[G] Open GitHub Repository'
+              }
+
+              if (project.liveUrl) {
+                projectMessage += '\n[L] Open Live Demo'
+              }
+
+              projectMessage += '\n[E] Close'
+
+            this.toggleDialogue(projectMessage)
+          } else {
+            this.toggleDialogue('Project not found.')
           }
+        }
 
-          projectMessage += '\n[E] Close'
+        if (this.interactionAction === 'contact') {
+          const contact = getContactById(this.interactionContactId)
 
-        this.toggleDialogue(projectMessage)
-      } else {
-        this.toggleDialogue('Project not found.')
-      }
-    }
+          if (contact) {
+            const contactMessage =
+              `${contact.label}\n` +
+              `${contact.value}\n\n` +
+              `[O] Open ${contact.label}\n` +
+              `[E] Close`
 
-    if (this.interactionAction === 'contact') {
-      const contact = getContactById(this.interactionContactId)
+            this.toggleDialogue(contactMessage)
+          } else {
+            this.toggleDialogue('Contact not found.')
+          }
+        }
 
-      if (contact) {
-        const contactMessage =
-          `${contact.label}\n` +
-          `${contact.value}\n\n` +
-          `[O] Open ${contact.label}\n` +
-          `[E] Close`
 
-        this.toggleDialogue(contactMessage)
-      } else {
-        this.toggleDialogue('Contact not found.')
-      }
-    }
+        // Interest interaction
+        if (this.interactionAction === 'interest') {
+          const interest = getInterestById(this.interactionInterestId)
+
+          if (interest) {
+            let interestMessage =
+              `${interest.title}\n` +
+              `Category: ${interest.category}\n` +
+              `${interest.description}`
+
+            if (interest.url) {
+              interestMessage += '\n\n[O] Open External Link'
+            }
+
+            interestMessage += '\n[E] Close'
+
+            this.toggleDialogue(interestMessage)
+          } else {
+            this.toggleDialogue('Interest not found.')
+          }
+        }
 
   }
-
 
   // Open the project's GitHub repository
   if (
@@ -404,6 +410,20 @@ class GameScene extends Phaser.Scene {
         window.location.href = `mailto:${contact.value}`
       }
     }
+    
+  }
+
+  // Open the selected interest's external link
+  if (
+    this.canInteract &&
+    this.interactionAction === 'interest' &&
+    Phaser.Input.Keyboard.JustDown(this.openContactKey)
+  ) {
+    const interest = getInterestById(this.interactionInterestId)
+
+    if (interest?.url) {
+      window.open(interest.url, '_blank', 'noopener,noreferrer')
+    }
   }
 
   // Automatically close dialogue when appropriate
@@ -415,7 +435,8 @@ class GameScene extends Phaser.Scene {
         this.interactionAction !== 'message' &&
         this.interactionAction !== 'about' &&
         this.interactionAction !== 'project' &&
-      this.interactionAction !== 'contact'
+      this.interactionAction !== 'contact' &&
+      this.interactionAction !== 'interest'
       )
     )
   ) {
